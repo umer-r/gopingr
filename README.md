@@ -1,4 +1,4 @@
-# GoPingr - Service Health Monitor
+# gopingrr - Service Health Monitor
 
 A Go-based service monitoring tool that checks the health of HTTP endpoints and sends alerts via Discord or Slack webhooks when services are down.
 
@@ -15,8 +15,8 @@ A Go-based service monitoring tool that checks the health of HTTP endpoints and 
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/umer-r/gopingr
-cd gopingr
+git clone https://github.com/umer-r/gopingrr
+cd gopingrr
 ```
 
 2. Install dependencies:
@@ -26,7 +26,7 @@ go mod tidy
 
 3. Build the application:
 ```bash
-go build -o goping cmd/goping/main.go
+go build -o gopingr cmd/gopingr/main.go
 ```
 
 ## Configuration
@@ -34,7 +34,7 @@ go build -o goping cmd/goping/main.go
 Create a `config.yaml` file (see `configs/config.yaml` for an example):
 
 ```yaml
-logPath: /var/log/goping.log # if not specified just send to stdout/stderr
+logPath: /var/log/gopingr.log # if not specified just send to stdout/stderr
 slack:
   enabled: false
   webhook: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
@@ -68,13 +68,13 @@ services:
 Run the application with a configuration file:
 
 ```bash
-./goping -config config.yaml
+./gopingr -config config.yaml
 ```
 
 Or specify a different config file:
 
 ```bash
-./goping -config /path/to/your/config.yaml
+./gopingr -config /path/to/your/config.yaml
 ```
 
 ## Alert Format
@@ -91,8 +91,8 @@ ignored status codes: "401"
 ## Project Structure
 
 ```
-goping/
-├── cmd/goping/          # Main application
+gopingr/
+├── cmd/gopingr/          # Main application
 ├── internal/
 │   ├── config/          # Configuration handling
 │   ├── monitor/         # Service monitoring logic
