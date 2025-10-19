@@ -2,15 +2,15 @@
 
 # Build the application
 build:
-	go build -o ./bin/goping cmd/goping/main.go
+	go build -o ./bin/gopingr cmd/gopingr/main.go
 
 # Run the application with default config
 run: build
-	./goping -config configs/config.yaml
+	./gopingr -config configs/config.yaml
 
 # Clean build artifacts
 clean:
-	rm -f goping
+	rm -f gopingr
 
 # Run tests
 test:
@@ -27,6 +27,6 @@ deps:
 
 # Build for multiple platforms
 build-all:
-	GOOS=linux GOARCH=amd64 go build -o ./bin/goping-linux-amd64 cmd/goping/main.go
-	GOOS=darwin GOARCH=amd64 go build -o ./bin/goping-darwin-amd64 cmd/goping/main.go
-	GOOS=windows GOARCH=amd64 go build -o ./bin/goping-windows-amd64.exe cmd/goping/main.go
+	GOOS=linux GOARCH=amd64 go build -o ./bin/gopingr-linux-amd64 cmd/gopingr/main.go
+	GOOS=darwin GOARCH=amd64 go build -o ./bin/gopingr-darwin-amd64 cmd/gopingr/main.go
+	GOOS=windows GOARCH=amd64 go build -o ./bin/gopingr-windows-amd64.exe cmd/gopingr/main.go
