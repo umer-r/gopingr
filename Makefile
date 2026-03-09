@@ -2,15 +2,15 @@
 
 # Build the application
 build:
-	go build -o ./bin/gopingr cmd/gopingr/main.go
+	go build -o ./bin/gopingr ./cmd/gopingr/
 
 # Run the application with default config
 run: build
-	./gopingr -config configs/config.yaml
+	./bin/gopingr $(filter-out $@,$(MAKECMDGOALS))
 
 # Clean build artifacts
 clean:
-	rm -f gopingr
+	rm -f ./bin/gopingr
 
 # Run tests
 test:

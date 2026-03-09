@@ -1,0 +1,30 @@
+{{define "alert"}}
+
+{{- if .Name }}
+### [Alert] __{{.Name}}__ is Down!
+monitoring endpoint: `{{.URL}}`
+{{- else }}
+### [Alert] *{{.URL}}* is Down!
+{{- end }}
+expected status code: `{{.ExpectedStatus}}`
+{{- if .Error }}
+got: `{{.Error}}`
+{{- else }}
+got: `{{.StatusCode}}`
+{{- end }}
+{{- if .IgnoreStatuses }}
+ignored status codes: `{{.IgnoreStatuses}}`
+{{- end }}
+{{- if .IsHealthy }}
+healthy: `Yes`
+{{- else}}
+healthy: `No`
+{{- end }}
+{{- if .ResponseTime }}
+latency: `{{.ResponseTime}} ms`
+{{- end }}
+{{- if .CycleID }}
+cycle_id: `{{.CycleID}}`
+{{- end }}
+
+{{ end }}

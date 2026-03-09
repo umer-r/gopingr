@@ -1,0 +1,17 @@
+{{define "alert"}}
+
+[Alert] {{.URL}} is Down!
+expected status code: {{.ExpectedStatus}}
+{{- if .Error }}
+got: {{.Error}}
+{{- else }}
+got: {{.StatusCode}}
+{{- end }}
+{{- if .IgnoreStatuses }}
+ignored status codes: {{.IgnoreStatuses}}
+{{- end }}
+{{- if .CycleID }}
+cycle_id: {{.CycleID}}
+{{- end }}
+
+{{ end }}

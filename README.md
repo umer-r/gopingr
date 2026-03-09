@@ -1,103 +1,154 @@
-# gopingrr - Service Health Monitor
+# gopingr
 
-A Go-based service monitoring tool that checks the health of HTTP endpoints and sends alerts via Discord or Slack webhooks when services are down.
-
-## Features
-
-- Monitor multiple HTTP endpoints with configurable timeouts
-- Support for expected status codes and ignored status codes
-- Discord and Slack webhook notifications
-- Structured logging with slog
-- Configurable monitoring intervals
-- Graceful shutdown handling
-
-## Installation
-
-1. Clone the repository:
-```bash
-git clone https://github.com/umer-r/gopingrr
-cd gopingrr
-```
-
-2. Install dependencies:
-```bash
-go mod tidy
-```
-
-3. Build the application:
-```bash
-go build -o gopingr cmd/gopingr/main.go
-```
+Lightweight HTTP health-check monitor with Slack, Discord, and SMTP alerts. Exposes Prometheus metrics.
 
 ## Configuration
 
-Create a `config.yaml` file (see `configs/config.yaml` for an example):
+Create a YAML config (see `configs/config.yaml`):
 
 ```yaml
-logPath: /var/log/gopingr.log # if not specified just send to stdout/stderr
+metrics:
+  enabled: true
+  address: ":9090"           # optional, defaults to :9090
+
 slack:
   enabled: false
-  webhook: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
-discord: 
+  webhook: "https://hooks.slack.com/services/..."
+
+discord:
   enabled: true
-  webhook: "https://discord.com/api/webhooks/YOUR/DISCORD/WEBHOOK"
-sleepDuration: "10m" #s/m/h
+  webhook: "https://discord.com/api/webhooks/..."
+
+smtp:
+  enabled: false
+  host: "smtp.example.com"
+  port: 587
+  auth_required: true
+  username: "user"
+  password: "pass"
+  from: "alerts@example.com"
+  to: "oncall@example.com"
+
 services:
-- url: https://myservice.com/health/
-  timeout: 30
-  expectedStatus: 200 #default 200
-  ignoreStatuses: ["401"]
+  - name: "my-api"
+    url: https://api.example.com/health
+    timeout: 15              # seconds, default 30
+    expectedStatus: 200      # default 200
+    ignoreStatuses: ["401"]
 ```
 
-### Configuration Options
+At least one notification provider (slack, discord, or smtp) must be enabled.
 
-- `logPath`: Path to log file (optional, defaults to stdout)
-- `slack.enabled`: Enable Slack notifications
-- `slack.webhook`: Slack webhook URL
-- `discord.enabled`: Enable Discord notifications
-- `discord.webhook`: Discord webhook URL
-- `sleepDuration`: Time between monitoring cycles (e.g., "10m", "30s", "1h")
-- `services`: List of services to monitor
-  - `url`: Service endpoint URL
-  - `timeout`: Request timeout in seconds (default: 30)
-  - `expectedStatus`: Expected HTTP status code (default: 200)
-  - `ignoreStatuses`: List of status codes to ignore (e.g., ["401", "403"])
+## Flags
 
-## Usage
+```
+-config    path to config file       (default: ./configs/config.yaml)
+-interval  monitoring cycle interval  (default: 10m, minimum: 10s)
+-logfile   file path for logs         (default: stdout only)
+-format    log format: json|text      (default: text)
+-level     log level: debug|info|warn|error (default: info)
+```
 
-Run the application with a configuration file:
+## Run as Binary
 
 ```bash
-./gopingr -config config.yaml
+make build
+./bin/gopingr -config ./configs/config.yaml -interval 5m
 ```
 
-Or specify a different config file:
+## Run with Docker
 
 ```bash
-./gopingr -config /path/to/your/config.yaml
+docker build -t gopingr .
+docker run -v $(pwd)/configs:/app/configs gopingr -interval 5m
 ```
 
-## Alert Format
+## Run with systemd
 
-When a service is down, alerts are sent in the following format:
+Create `/etc/systemd/system/gopingr.service`:
 
+```ini
+[Unit]
+Description=gopingr health monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/gopingr -config /etc/gopingr/config.yaml -interval 5m -format json
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
 ```
-Alert: `https://myservice.com/health/` is Down!
-expected status code: 200 
-got: 500
-ignored status codes: "401"
+
+```bash
+sudo cp bin/gopingr /usr/local/bin/
+sudo mkdir -p /etc/gopingr && sudo cp configs/config.yaml /etc/gopingr/
+sudo systemctl daemon-reload
+sudo systemctl enable --now gopingr
 ```
+
+## Run on Kubernetes
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gopingr-config
+data:
+  config.yaml: |
+    # paste your config here
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gopingr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gopingr
+  template:
+    metadata:
+      labels:
+        app: gopingr
+    spec:
+      containers:
+        - name: gopingr
+          image: gopingr:latest
+          args: ["-config", "/etc/gopingr/config.yaml", "-interval", "5m", "-format", "json"]
+          ports:
+            - containerPort: 9090
+              name: metrics
+          volumeMounts:
+            - name: config
+              mountPath: /etc/gopingr
+      volumes:
+        - name: config
+          configMap:
+            name: gopingr-config
+```
+
+## Prometheus
+
+When metrics are enabled, scrape `http://<host>:9090/metrics`. Exposed metrics:
+
+| Metric | Type | Description |
+|---|---|---|
+| `gopingr_services_total` | gauge | Number of configured services |
+| `gopingr_services_up` | gauge (per service) | 1 if healthy, 0 if down |
+| `gopingr_request_latency_seconds` | histogram | Health check latency |
+| `gopingr_monitoring_cycles_total` | counter | Completed monitoring cycles |
 
 ## Project Structure
 
 ```
-gopingr/
-├── cmd/gopingr/          # Main application
-├── internal/
-│   ├── config/          # Configuration handling
-│   ├── monitor/         # Service monitoring logic
-│   └── notifier/        # Notification system
-├── pkg/logger/          # Logging utilities
-├── configs/             # Example configuration files
-└── go.mod              # Go module file
+cmd/gopingr/          application entry point + orchestration
+internal/health/      pure HTTP health checker
+internal/notifier/    alert dispatcher
+internal/providers/   notification providers (slack, discord, smtp)
+internal/metrics/     prometheus metrics + server
+pkg/                  shared utilities (logger, genid, timeutil)
 ```
